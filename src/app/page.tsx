@@ -13,6 +13,7 @@ import { AnimeService } from "@/lib/api/anime.service";
 import { MangaService } from "@/lib/api/manga.service";
 import { getYoutubeShorts } from "@/lib/youtube";
 import { prisma } from "@/server/db/client";
+import { directImageUrl } from "@/lib/image-url";
 
 export const revalidate = 60;
 
@@ -88,9 +89,7 @@ export default async function HomePage() {
       {uzAnimes.length > 0 && (
         <ShelfRow title="O'zbekcha anime" seeAllHref="/uz-anime" seeAllLabel="Barchasini ko'rish →">
           {uzAnimes.map((a: any) => {
-            const posterSrc = a.poster
-              ? `/api/proxy/image?url=${encodeURIComponent(a.poster)}`
-              : null;
+            const posterSrc = directImageUrl(a.poster);
             return (
               <PosterCard
                 key={a.id}

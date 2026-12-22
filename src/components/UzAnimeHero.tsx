@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import UzAnimePlayer from "./UzAnimePlayer";
 import SpectraBar from "./SpectraBar";
+import { directImageUrl } from "@/lib/image-url";
 
 interface Episode {
   id: string;
@@ -25,9 +26,7 @@ interface Anime {
 export default function UzAnimeHero({ anime }: { anime: Anime }) {
   const [showPlayer, setShowPlayer] = useState(false);
 
-  const posterUrl = anime.poster
-    ? `/api/proxy/image?url=${encodeURIComponent(anime.poster)}`
-    : null;
+  const posterUrl = directImageUrl(anime.poster);
 
   const firstStream = anime.episodes[0]?.stream_url;
 
@@ -41,6 +40,7 @@ export default function UzAnimeHero({ anime }: { anime: Anime }) {
             alt={anime.title}
             fill
             className="object-cover opacity-25 blur-xl scale-110"
+            referrerPolicy="no-referrer"
             priority
           />
         )}
@@ -91,6 +91,7 @@ export default function UzAnimeHero({ anime }: { anime: Anime }) {
                   alt={anime.title}
                   fill
                   className="object-cover"
+                  referrerPolicy="no-referrer"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-panel text-mist text-xs">

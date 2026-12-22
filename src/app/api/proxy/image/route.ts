@@ -1,74 +1,63 @@
 import { NextResponse } from "next/server";
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const url = searchParams.get("url");
+export const dynamic = "force-dynamic";
 
-  if (!url) {
-    return new NextResponse("Missing url parameter", { status: 400 });
+// Proksi faqat MangaDex uchun. Boshqa posterlar brauzerda to'g'ridan-to'g'ri yuklanadi.
+const ALLOWED_HOSTS = ["mangadex.org", "mangadex.network"];
+
+// Vercel CDN funksiya javobini faqat s-maxage bo'lsa keshlaydi, max-age yetarli emas.
+const IMAGE_CACHE = "public, max-age=31536000, s-maxage=31536000, immutable";
+// Manba xato bersa, har bir ko'rishda qayta so'ramaslik uchun qisqa kesh.
+const ERROR_CACHE = "public, max-age=60, s-maxage=300";
+
+function isAllowed(url: URL): boolean {
+  const host = url.hostname.toLowerCase();
+  return url.protocol === "https:" && ALLOWED_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+function fail(message: string, status: number) {
+  return new NextResponse(message, { status, headers: { "Cache-Control": ERROR_CACHE } });
+}
+
+export async function GET(request: Request) {
+  const raw = new URL(request.url).searchParams.get("url");
+  if (!raw) return fail("Missing url parameter", 400);
+
+  let target: URL;
+  try {
+    target = new URL(raw);
+  } catch {
+    return fail("Invalid url parameter", 400);
   }
+  if (!isAllowed(target)) return fail("Forbidden domain", 403);
 
   try {
-    const targetUrl = new URL(url);
-    const hostname = targetUrl.hostname.toLowerCase();
-
-    // Disallow private/local IPs to prevent SSRF
-    const isPrivate =
-      hostname === "localhost" ||
-      hostname === "127.0.0.1" ||
-      hostname === "::1" ||
-      hostname.startsWith("10.") ||
-      hostname.startsWith("192.168.") ||
-      hostname.startsWith("172.16.") ||
-      hostname.endsWith(".local") ||
-      hostname.endsWith(".internal");
-
-    if (isPrivate || (!targetUrl.protocol.startsWith("http:") && !targetUrl.protocol.startsWith("https:"))) {
-      return new NextResponse("Forbidden domain", { status: 403 });
-    }
-
-    let referer = `https://${hostname}/`;
-    if (hostname.endsWith("myanimelist.net")) {
-      referer = "https://myanimelist.net/";
-    } else if (hostname.endsWith("anilibria.top")) {
-      referer = "https://anilibria.top/";
-    } else if (hostname.includes("shikimori")) {
-      referer = "https://shikimori.one/";
-    } else if (hostname.endsWith("yani.tv")) {
-      referer = "https://yani.tv/";
-    } else if (hostname.endsWith("anihub.top") || hostname.endsWith("anihub.uz")) {
-      referer = "https://anihub.top/";
-    } else if (hostname.endsWith("mangadex.org") || hostname.endsWith("mangadex.network")) {
-      referer = "https://mangadex.org/";
-    }
-
-    const imageRes = await fetch(url, {
+    const imageRes = await fetch(target, {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-        Referer: referer,
+        Referer: "https://mangadex.org/",
       },
-      next: { revalidate: 86400 },
+      cache: "no-store",
+      // Redirect ruxsat etilmagan domenga olib chiqmasin
+      redirect: "manual",
     });
 
-    if (!imageRes.ok) {
-      return new NextResponse(`Failed to fetch image from source: ${imageRes.status}`, {
-        status: imageRes.status,
-      });
+    const contentType = imageRes.headers.get("content-type") || "";
+    if (!imageRes.ok || !contentType.startsWith("image/")) {
+      await imageRes.body?.cancel();
+      const status = imageRes.status >= 400 ? imageRes.status : 502;
+      return fail(`Failed to fetch image from source: ${imageRes.status}`, status);
     }
 
-    const contentType = imageRes.headers.get("content-type") || "image/jpeg";
-    const imageBuffer = await imageRes.arrayBuffer();
-
-    return new NextResponse(imageBuffer, {
+    return new NextResponse(imageRes.body, {
       status: 200,
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": "public, max-age=31536000, immutable",
-      },
+      headers: { "Content-Type": contentType, "Cache-Control": IMAGE_CACHE },
     });
   } catch (error) {
-    console.error("Proxy image error:", error);
-    return new NextResponse("Internal Server Error while proxying image", { status: 500 });
+    console.error(
+      `[API_ERROR] operation=proxyImage status=502 url=/api/proxy/image message=${error instanceof Error ? error.message : "Unknown error"}`
+    );
+    return fail("Failed to fetch image from source", 502);
   }
 }
