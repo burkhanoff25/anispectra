@@ -14,7 +14,7 @@ export function directImageUrl(src: string | null | undefined): string | null {
   }
 }
 
-/** Referer talab qiladigan manbalar (faqat MangaDex) uchun proksi manzili. */
+/** Brauzerda to'g'ridan-to'g'ri ochilmaydigan manbalar (faqat MangaDex) uchun proksi manzili. */
 export function proxiedImageUrl(src: string): string {
   return `/api/proxy/image?url=${encodeURIComponent(src)}`;
 }

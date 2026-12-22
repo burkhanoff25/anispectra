@@ -34,9 +34,8 @@ export async function GET(request: Request) {
   try {
     const imageRes = await fetch(target, {
       headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-        Referer: "https://mangadex.org/",
+        // Brauzer User-Agent qo'ymang: MangaDex uni bot tekshiruviga yo'naltiradi (302) va rasm ochilmaydi.
+        "User-Agent": "manga-image-proxy/1.0",
       },
       cache: "no-store",
       // Redirect ruxsat etilmagan domenga olib chiqmasin
