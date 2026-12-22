@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Play } from "lucide-react";
+import { directImageUrl } from "@/lib/image-url";
 
 interface UzAnimeSlideData {
   id: string;
@@ -12,9 +13,7 @@ interface UzAnimeSlideData {
 }
 
 export default function UzAnimeHeroSlide({ anime }: { anime: UzAnimeSlideData }) {
-  const posterUrl = anime.poster
-    ? `/api/proxy/image?url=${encodeURIComponent(anime.poster)}`
-    : null;
+  const posterUrl = directImageUrl(anime.poster);
 
   const genresText = anime.genres || "Anime";
   const year = anime.release_year || "";
@@ -25,7 +24,7 @@ export default function UzAnimeHeroSlide({ anime }: { anime: UzAnimeSlideData })
       {posterUrl && (
         <div 
           className="absolute inset-0 bg-cover bg-center opacity-30 blur-2xl scale-110"
-          style={{ backgroundImage: `url(${posterUrl})` }}
+          style={{ backgroundImage: `url("${posterUrl}")` }}
         />
       )}
       
@@ -85,7 +84,7 @@ export default function UzAnimeHeroSlide({ anime }: { anime: UzAnimeSlideData })
             {posterUrl && (
               <div 
                 className="absolute inset-0 bg-cover bg-center"
-                style={{ backgroundImage: `url(${posterUrl})` }}
+                style={{ backgroundImage: `url("${posterUrl}")` }}
               />
             )}
           </div>

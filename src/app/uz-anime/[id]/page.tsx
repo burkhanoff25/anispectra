@@ -6,6 +6,7 @@ import { prisma } from '@/server/db/client';
 import UzAnimePlayer from '@/components/UzAnimePlayer';
 import DisqusComments from '@/components/DisqusComments';
 import FilmDivider from '@/components/FilmDivider';
+import { directImageUrl } from "@/lib/image-url";
 
 export const revalidate = 0;
 
@@ -32,9 +33,7 @@ export default async function AnimeDetailsPage({ params, searchParams }: PagePro
   const selectedEpNumber = searchParams.ep ? parseInt(searchParams.ep, 10) : (anime.episodes[0]?.episode_number || 1);
   const currentEpisode = anime.episodes.find((e: any) => e.episode_number === selectedEpNumber) || anime.episodes[0];
 
-  const posterUrl = anime.poster
-    ? `/api/proxy/image?url=${encodeURIComponent(anime.poster)}`
-    : null;
+  const posterUrl = directImageUrl(anime.poster);
 
   return (
     <div className="min-h-screen bg-ink">
@@ -154,6 +153,7 @@ export default async function AnimeDetailsPage({ params, searchParams }: PagePro
                       alt={anime.title}
                       fill
                       className="object-cover"
+                      referrerPolicy="no-referrer"
                     />
                   </div>
                 )}

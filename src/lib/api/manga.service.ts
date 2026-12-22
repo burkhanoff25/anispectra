@@ -1,5 +1,6 @@
 import { HttpClient } from "./core/HttpClient";
 import type { MangaDexManga, MangaDexChapter } from "../types";
+import { proxiedImageUrl } from "@/lib/image-url";
 
 export class MangaService {
   private static get BASE() {
@@ -15,7 +16,7 @@ export class MangaService {
     const file = this.coverFileName(m);
     if (!file) return null;
     const rawUrl = `https://uploads.mangadex.org/covers/${m.id}/${file}.${size}.jpg`;
-    return `/api/proxy/image?url=${encodeURIComponent(rawUrl)}`;
+    return proxiedImageUrl(rawUrl);
   }
 
   static mangaTitle(m: MangaDexManga): string {
@@ -80,7 +81,7 @@ export class MangaService {
 
     return data.chapter.data.map((file) => {
       const rawUrl = `${data.baseUrl}/data/${data.chapter.hash}/${file}`;
-      return `/api/proxy/image?url=${encodeURIComponent(rawUrl)}`;
+      return proxiedImageUrl(rawUrl);
     });
   }
 }

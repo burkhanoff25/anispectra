@@ -8,6 +8,7 @@ import { Copy, Users, Play, Send, Search, Loader2, PlayCircle, ChevronLeft, Mic,
 import { useSession } from 'next-auth/react';
 import { searchAnilibria, getAnimeByAlias, getPopularAnime, searchMangaAction, getPopularMangaAction } from '@/app/actions/search';
 import type { AniLibertyRelease, MangaDexManga, AniLibertyEpisode } from '@/lib/types';
+import { proxiedImageUrl } from "@/lib/image-url";
 
 interface User {
   id: string;
@@ -541,7 +542,7 @@ export default function WatchPartyRoom({ roomId }: { roomId: string }) {
                     const title = manga.attributes.title.ru || manga.attributes.title.en || manga.attributes.title["ja-ro"] || "Манга без названия";
                     const coverRel = manga.relationships?.find(r => r.type === "cover_art");
                     const coverFile = coverRel?.attributes?.fileName;
-                    const coverUrl = coverFile ? `/api/proxy/image?url=${encodeURIComponent(`https://uploads.mangadex.org/covers/${manga.id}/${coverFile}.512.jpg`)}` : '';
+                    const coverUrl = coverFile ? proxiedImageUrl(`https://uploads.mangadex.org/covers/${manga.id}/${coverFile}.512.jpg`) : '';
                     return (
                       <div 
                         key={manga.id} 
